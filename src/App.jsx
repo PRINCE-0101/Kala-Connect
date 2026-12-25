@@ -1,37 +1,45 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 
-const photo = (id, width = 900) =>
-  'https://images.unsplash.com/' + id + '?auto=format&fit=crop&w=' + width + '&q=85'
-
-const products = [
-  { id: 'blue-hour-vase', name: 'Blue Hour Vase', maker: 'Nisha Verma', category: 'Pottery', place: 'Jaipur, Rajasthan', price: '₹2,400', priceValue: 2400, badge: 'Bestseller', image: photo('photo-1578749556568-bc2c40e68b61') },
-  { id: 'tussar-stole', name: 'Tussar Silk Stole', maker: 'Suman Tanti', category: 'Textiles', place: 'Bhagalpur, Bihar', price: '₹3,200', priceValue: 3200, badge: 'Made to order', image: photo('photo-1600166898405-da9535204843') },
-  { id: 'monsoon-courtyard', name: 'Monsoon Courtyard', maker: 'Kavita Jha', category: 'Art', place: 'Madhubani, Bihar', price: '₹4,600', priceValue: 4600, badge: 'One of a kind', image: photo('photo-1579783902614-a3fb3927b6a5') },
-  { id: 'moonlit-diya', name: 'Moonlit Brass Diya', maker: 'Safa Metalworks', category: 'Home', place: 'Moradabad, Uttar Pradesh', price: '₹1,150', priceValue: 1150, badge: '', image: photo('photo-1577083552431-6e5fd01aa342') },
-  { id: 'clay-and-quiet-cup', name: 'Clay & Quiet Cup', maker: 'Neeraj Patel', category: 'Pottery', place: 'Khurja, Uttar Pradesh', price: '₹950', priceValue: 950, badge: 'Small batch', image: photo('photo-1490312278390-ab64016e0aa9') },
-  { id: 'indigo-runner', name: 'Indigo Table Runner', maker: 'Ira Weaves', category: 'Textiles', place: 'Jaipur, Rajasthan', price: '₹1,850', priceValue: 1850, badge: '', image: photo('photo-1528459801416-a9e53bbf4e17') },
-  { id: 'wildflower-print', name: 'Wildflower Study No. 2', maker: 'Aarya Studio', category: 'Art', place: 'Pune, Maharashtra', price: '₹1,400', priceValue: 1400, badge: '', image: photo('photo-1513519245088-0e12902e5a38') },
-  { id: 'lotuswood-tray', name: 'Lotuswood Serving Tray', maker: 'Rafiq Carving Co.', category: 'Home', place: 'Saharanpur, Uttar Pradesh', price: '₹2,750', priceValue: 2750, badge: 'Hand carved', image: photo('photo-1616486338812-3dadae4b4ace') },
-]
-
 const categories = [
-  { name: 'Pottery', key: 'Pottery', note: 'Earth, shaped slowly', count: '12 makers', image: photo('photo-1578749556568-bc2c40e68b61', 700) },
-  { name: 'Textiles', key: 'Textiles', note: 'Threads with a past', count: '18 makers', image: photo('photo-1600166898405-da9535204843', 700) },
-  { name: 'Art & print', key: 'Art', note: 'Stories for your walls', count: '9 makers', image: photo('photo-1579783902614-a3fb3927b6a5', 700) },
-  { name: 'Home objects', key: 'Home', note: 'Little things, made well', count: '14 makers', image: photo('photo-1616486338812-3dadae4b4ace', 700) },
+  { name: 'Pottery', key: 'Pottery', note: 'Earth, shaped slowly', count: 'Explore the craft', image: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=700&q=85' },
+  { name: 'Textiles', key: 'Textiles', note: 'Threads with a past', count: 'Explore the craft', image: 'https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=700&q=85' },
+  { name: 'Art & print', key: 'Art', note: 'Stories for your walls', count: 'Explore the craft', image: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=700&q=85' },
+  { name: 'Home objects', key: 'Home', note: 'Little things, made well', count: 'Explore the craft', image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=700&q=85' },
 ]
 
-const makers = [
-  { name: 'Nisha Verma', craft: 'Blue pottery', place: 'Jaipur, Rajasthan', story: 'Colour, clay and the old lanes of Jaipur.', image: photo('photo-1534528741775-53994a69daeb', 420) },
-  { name: 'Suman Tanti', craft: 'Tussar weaving', place: 'Bhagalpur, Bihar', story: 'Keeping a river-town weaving tradition moving.', image: photo('photo-1500648767791-00dcc994a43e', 420) },
-  { name: 'Kavita Jha', craft: 'Madhubani painting', place: 'Madhubani, Bihar', story: 'Folklore and everyday life, painted by hand.', image: photo('photo-1524504388940-b1c1722653e1', 420) },
-]
+async function requestApi(path, options = {}) {
+  const response = await fetch(path, options)
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.error || 'Kala Connect could not reach the server.')
+  return data
+}
 
-const workshops = [
-  { title: 'Paint a story in Madhubani', maker: 'with Kavita Jha', place: 'Live online · 2 hours', date: 'SAT, 18 JAN', price: '₹499', image: photo('photo-1579783902614-a3fb3927b6a5', 800), description: 'Learn the lines, symbols and colour rhythms behind Madhubani painting. Kavita will guide you through a small artwork you can finish during the session.' },
-  { title: 'A slow morning with clay', maker: 'with Nisha Verma', place: 'Jaipur studio · 3 hours', date: 'SUN, 26 JAN', price: '₹899', image: photo('photo-1565193566173-7a0ee3dbe261', 800), description: 'Try hand-building a small cup with Nisha. The class covers basic clay shaping, texture and finishing, with tea and materials included.' },
-]
+function getSessionId() {
+  const storageKey = 'kala-connect-session'
+  try {
+    const existing = window.localStorage.getItem(storageKey)
+    if (existing) return existing
+    const newId = window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : 'kala-' + Date.now() + '-' + Math.random().toString(36).slice(2)
+    window.localStorage.setItem(storageKey, newId)
+    return newId
+  } catch {
+    return 'kala-' + Date.now() + '-' + Math.random().toString(36).slice(2)
+  }
+}
+
+function formatPrice(amount) {
+  return '₹' + Number(amount).toLocaleString('en-IN')
+}
+
+function formatWorkshopDate(value) {
+  const date = new Date(value + 'T12:00:00')
+  return new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+    .format(date)
+    .toUpperCase()
+}
 
 function Icon({ name, size = 20, className = '' }) {
   const props = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', className, 'aria-hidden': true }
@@ -51,11 +59,17 @@ function BrandMark() {
 }
 
 function App() {
+  const [sessionId] = useState(getSessionId)
   const [query, setQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState('All')
   const [showSaved, setShowSaved] = useState(false)
-  const [saved, setSaved] = useState(() => new Set())
-  const [bag, setBag] = useState([])
+  const [products, setProducts] = useState([])
+  const [makers, setMakers] = useState([])
+  const [workshops, setWorkshops] = useState([])
+  const [savedIds, setSavedIds] = useState([])
+  const [cartItems, setCartItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [bagOpen, setBagOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedWorkshop, setSelectedWorkshop] = useState(null)
@@ -63,18 +77,46 @@ function App() {
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
 
+  useEffect(() => {
+    let active = true
+    const encodedSession = encodeURIComponent(sessionId)
+    async function loadPageData() {
+      try {
+        const results = await Promise.all([
+          requestApi('/api/products'),
+          requestApi('/api/makers'),
+          requestApi('/api/workshops'),
+          requestApi('/api/cart?sessionId=' + encodedSession),
+          requestApi('/api/saved?sessionId=' + encodedSession),
+        ])
+        if (!active) return
+        setProducts(results[0].items)
+        setMakers(results[1].items)
+        setWorkshops(results[2].items)
+        setCartItems(results[3].items)
+        setSavedIds(results[4].productIds)
+      } catch (error) {
+        if (active) setLoadError(error.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    loadPageData()
+    return () => { active = false }
+  }, [sessionId])
+
   const filteredProducts = useMemo(() => {
     const search = query.trim().toLowerCase()
     return products.filter((product) => {
       const matchesCategory = activeCategory === 'All' || product.category === activeCategory
-      const matchesSaved = !showSaved || saved.has(product.id)
+      const matchesSaved = !showSaved || savedIds.includes(product.id)
       const searchable = [product.name, product.maker, product.category, product.place].join(' ').toLowerCase()
       return matchesCategory && matchesSaved && (!search || searchable.includes(search))
     })
-  }, [activeCategory, query, saved, showSaved])
+  }, [activeCategory, products, query, savedIds, showSaved])
 
-  const bagItems = bag.map((id, cartIndex) => ({ ...products.find((product) => product.id === id), cartIndex }))
-  const bagTotal = bagItems.reduce((sum, item) => sum + item.priceValue, 0)
+  const bagCount = cartItems.reduce((sum, item) => sum + item.quantity, 0)
+  const bagTotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
 
   function notify(message) {
     setToast(message)
@@ -96,28 +138,72 @@ function App() {
     document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  function toggleSaved(product) {
-    const next = new Set(saved)
-    if (next.has(product.id)) {
-      next.delete(product.id)
-      notify(product.name + ' removed from your saved list')
-    } else {
-      next.add(product.id)
-      notify(product.name + ' saved for later')
+  async function toggleSaved(product) {
+    const wasSaved = savedIds.includes(product.id)
+    try {
+      const result = await requestApi('/api/saved/' + encodeURIComponent(product.id), {
+        method: wasSaved ? 'DELETE' : 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: wasSaved ? undefined : JSON.stringify({ sessionId }),
+      })
+      setSavedIds(result.productIds)
+      notify(wasSaved ? product.name + ' removed from your saved list' : product.name + ' saved for later')
+    } catch (error) {
+      notify(error.message)
     }
-    setSaved(next)
   }
 
-  function addToBag(product) {
-    setBag((current) => [...current, product.id])
-    notify(product.name + ' added to your bag')
+  async function addToBag(product) {
+    try {
+      const result = await requestApi('/api/cart/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, productId: product.id }),
+      })
+      setCartItems(result.items)
+      notify(product.name + ' added to your bag')
+    } catch (error) {
+      notify(error.message)
+    }
   }
 
-  function submitNewsletter(event) {
+  async function removeFromBag(product) {
+    try {
+      const result = await requestApi('/api/cart/items/' + encodeURIComponent(product.id) + '?sessionId=' + encodeURIComponent(sessionId), { method: 'DELETE' })
+      setCartItems(result.items)
+    } catch (error) {
+      notify(error.message)
+    }
+  }
+
+  async function saveWorkshopInterest(workshop) {
+    try {
+      await requestApi('/api/workshop-interests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, workshopId: workshop.id }),
+      })
+      setSelectedWorkshop(null)
+      notify('Workshop interest saved. This does not reserve a spot.')
+    } catch (error) {
+      notify(error.message)
+    }
+  }
+
+  async function submitNewsletter(event) {
     event.preventDefault()
     if (!email.trim()) return
-    setSubscribed(true)
-    setEmail('')
+    try {
+      await requestApi('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      setSubscribed(true)
+      setEmail('')
+    } catch (error) {
+      notify(error.message)
+    }
   }
 
   return (
@@ -138,10 +224,10 @@ function App() {
           <a href="#story" onClick={() => setMenuOpen(false)}>Our story</a>
         </nav>
         <div className="header-actions">
-          <button className={'saved-link ' + (showSaved ? 'is-active' : '')} type="button" onClick={() => { setShowSaved((current) => !current); setActiveCategory('All'); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }) }} aria-label={showSaved ? 'Show all items' : 'Show saved items, ' + saved.size + ' saved'}>
-            <Icon name="heart" size={18} /><span>Saved</span>{saved.size > 0 && <span className="saved-count">{saved.size}</span>}
+          <button className={'saved-link ' + (showSaved ? 'is-active' : '')} type="button" onClick={() => { setShowSaved((current) => !current); setActiveCategory('All'); setQuery(''); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }) }} aria-label={showSaved ? 'Show all items' : 'Show saved items, ' + savedIds.length + ' saved'}>
+            <Icon name="heart" size={18} /><span>Saved</span>{savedIds.length > 0 && <span className="saved-count">{savedIds.length}</span>}
           </button>
-          <button className="bag-button" type="button" onClick={() => setBagOpen(true)}><Icon name="bag" size={18} /><span>Bag</span><span className="bag-count">{bag.length}</span></button>
+          <button className="bag-button" type="button" onClick={() => setBagOpen(true)}><Icon name="bag" size={18} /><span>Bag</span><span className="bag-count">{bagCount}</span></button>
         </div>
       </header>
 
@@ -208,18 +294,22 @@ function App() {
             </div>
             <span className="results-count">{filteredProducts.length} pieces to explore</span>
           </div>
-          {filteredProducts.length > 0 ? (
+          {loading ? (
+            <div className="empty-state" role="status"><span className="empty-icon"><Icon name="spark" size={24} /></span><h3>Finding the good stuff.</h3><p>Loading Kala Connect from the local database.</p></div>
+          ) : loadError ? (
+            <div className="empty-state" role="alert"><span className="empty-icon"><Icon name="spark" size={24} /></span><h3>Could not reach Kala Connect.</h3><p>{loadError} Start the app with <strong>npm run dev</strong>, then reload this page.</p><button className="outline-button" type="button" onClick={() => window.location.reload()}>Try again</button></div>
+          ) : filteredProducts.length > 0 ? (
             <div className="product-grid">
               {filteredProducts.map((product, index) => (
                 <article className="product-card" key={product.id} style={{ '--card-index': index }}>
                   <div className="product-image-wrap">
                     <img className="product-image" src={product.image} alt={product.name} loading="lazy" />
                     {product.badge && <span className="product-badge">{product.badge}</span>}
-                    <button className={'save-button ' + (saved.has(product.id) ? 'is-saved' : '')} type="button" onClick={() => toggleSaved(product)} aria-label={saved.has(product.id) ? 'Remove ' + product.name + ' from saved items' : 'Save ' + product.name} aria-pressed={saved.has(product.id)}><Icon name="heart" size={18} /></button>
+                    <button className={'save-button ' + (savedIds.includes(product.id) ? 'is-saved' : '')} type="button" onClick={() => toggleSaved(product)} aria-label={savedIds.includes(product.id) ? 'Remove ' + product.name + ' from saved items' : 'Save ' + product.name} aria-pressed={savedIds.includes(product.id)}><Icon name="heart" size={18} /></button>
                     <button className="quick-add" type="button" onClick={() => addToBag(product)}>Add to bag <Icon name="arrow" size={16} /></button>
                   </div>
                   <div className="product-info">
-                    <div className="product-title-row"><h3>{product.name}</h3><span>{product.price}</span></div>
+                    <div className="product-title-row"><h3>{product.name}</h3><span>{formatPrice(product.price)}</span></div>
                     <p className="product-maker">by {product.maker}</p>
                     <div className="product-meta"><span>{product.category}</span><span><Icon name="pin" size={13} />{product.place}</span></div>
                   </div>
@@ -250,8 +340,8 @@ function App() {
           <div className="workshop-grid">
             {workshops.map((workshop) => (
               <article className="workshop-card" key={workshop.title}>
-                <div className="workshop-image-wrap"><img src={workshop.image} alt="" loading="lazy" /><span className="workshop-date">{workshop.date}</span></div>
-                <div className="workshop-card-content"><div><p className="workshop-maker">{workshop.maker}</p><h3>{workshop.title}</h3></div><div className="workshop-details"><span>{workshop.place}</span><strong>{workshop.price}</strong></div><button className="workshop-link" type="button" onClick={() => setSelectedWorkshop(workshop)}>Explore this workshop <Icon name="arrow" size={16} /></button></div>
+                <div className="workshop-image-wrap"><img src={workshop.image} alt="" loading="lazy" /><span className="workshop-date">{formatWorkshopDate(workshop.date)}</span></div>
+                <div className="workshop-card-content"><div><p className="workshop-maker">with {workshop.maker}</p><h3>{workshop.title}</h3></div><div className="workshop-details"><span>{workshop.place}</span><strong>{formatPrice(workshop.price)}</strong></div><button className="workshop-link" type="button" onClick={() => setSelectedWorkshop(workshop)}>Explore this workshop <Icon name="arrow" size={16} /></button></div>
               </article>
             ))}
           </div>
@@ -266,11 +356,11 @@ function App() {
             <div><p className="eyebrow eyebrow-light">A NOTE FROM THE MAKERS</p><h2>Good things,<br /><em>in your inbox.</em></h2><p>New makers, fresh finds and workshop seats. No noise, just the good stuff.</p></div>
             <div className="newsletter-form-wrap">
               {subscribed ? (
-                <div className="newsletter-success" role="status"><span className="success-check">✓</span><div><strong>You’re on the list.</strong><span>We’ll send a little Kala your way soon.</span></div></div>
+                <div className="newsletter-success" role="status"><span className="success-check">✓</span><div><strong>You’re on the list.</strong><span>Your email is saved in the local database.</span></div></div>
               ) : (
                 <form className="newsletter-form" onSubmit={submitNewsletter}><label className="sr-only" htmlFor="newsletter-email">Your email address</label><input id="newsletter-email" type="email" placeholder="Your email address" value={email} onChange={(event) => setEmail(event.target.value)} required /><button type="submit">Count me in <Icon name="arrow" size={17} /></button></form>
               )}
-              <span className="newsletter-note">By subscribing, you agree to receive occasional Kala Connect updates.</span>
+              <span className="newsletter-note">Saved locally for this prototype. No emails are sent yet.</span>
             </div>
           </div>
         </section>
@@ -283,15 +373,15 @@ function App() {
           <div className="footer-links"><span>THE DETAILS</span><a href="#story">Our story</a><a href="#story">How it works</a><a href="mailto:hello@kalaconnect.example">Say hello</a></div>
           <div className="footer-signoff"><span>MADE WITH CARE, IN INDIA</span><div className="footer-stamp">कला</div></div>
         </div>
-        <div className="footer-bottom section-wrap"><span>© 2026 Kala Connect · A frontend project prototype</span><a href="#top">Back to top ↑</a></div>
+        <div className="footer-bottom section-wrap"><span>© 2026 Kala Connect · A full-stack project prototype</span><a href="#top">Back to top ↑</a></div>
       </footer>
 
       {bagOpen && (
         <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setBagOpen(false) }}>
           <aside className="bag-drawer" role="dialog" aria-modal="true" aria-labelledby="bag-title">
-            <div className="drawer-heading"><div><p className="eyebrow">YOUR LITTLE COLLECTION</p><h2 id="bag-title">Your bag <span>({bag.length})</span></h2></div><button className="icon-button" type="button" onClick={() => setBagOpen(false)} aria-label="Close bag"><Icon name="close" /></button></div>
-            {bagItems.length ? (
-              <><div className="bag-lines">{bagItems.map((item) => <div className="bag-line" key={item.cartIndex}><img src={item.image} alt="" /><div className="bag-line-info"><strong>{item.name}</strong><span>by {item.maker}</span><b>{item.price}</b></div><button type="button" className="remove-item" onClick={() => setBag((current) => current.filter((_, index) => index !== item.cartIndex))}>Remove</button></div>)}</div><div className="bag-summary"><span>Subtotal</span><strong>₹{bagTotal.toLocaleString('en-IN')}</strong></div><button className="checkout-button" type="button" onClick={() => { setBagOpen(false); notify('Checkout is a demo flow in this frontend prototype.') }}>Continue to checkout <Icon name="arrow" size={17} /></button><p className="bag-footnote">Each piece is packed and sent by its maker.</p></>
+            <div className="drawer-heading"><div><p className="eyebrow">YOUR LITTLE COLLECTION</p><h2 id="bag-title">Your bag <span>({bagCount})</span></h2></div><button className="icon-button" type="button" onClick={() => setBagOpen(false)} aria-label="Close bag"><Icon name="close" /></button></div>
+            {cartItems.length ? (
+              <><div className="bag-lines">{cartItems.map((item) => <div className="bag-line" key={item.id}><img src={item.image} alt="" /><div className="bag-line-info"><strong>{item.name}</strong><span>by {item.maker} · Qty {item.quantity}</span><b>{formatPrice(item.price * item.quantity)}</b></div><button type="button" className="remove-item" onClick={() => removeFromBag(item)}>Remove</button></div>)}</div><div className="bag-summary"><span>Subtotal</span><strong>{formatPrice(bagTotal)}</strong></div><button className="checkout-button" type="button" onClick={() => notify('Checkout and payment are not connected yet.')}>Continue to checkout <Icon name="arrow" size={17} /></button><p className="bag-footnote">Your bag is saved in this browser’s local database session.</p></>
             ) : (
               <div className="bag-empty"><span><Icon name="bag" size={26} /></span><h3>Your bag is taking a quiet moment.</h3><p>Find something handmade that feels like you.</p><button className="outline-button" type="button" onClick={() => { setBagOpen(false); goToShop() }}>Explore the finds</button></div>
             )}
@@ -304,7 +394,7 @@ function App() {
           <section className="workshop-modal" role="dialog" aria-modal="true" aria-labelledby="workshop-modal-title">
             <button className="icon-button modal-close" type="button" onClick={() => setSelectedWorkshop(null)} aria-label="Close workshop details"><Icon name="close" /></button>
             <img src={selectedWorkshop.image} alt="" />
-            <div className="workshop-modal-body"><p className="eyebrow">A KALA CONNECT WORKSHOP</p><h2 id="workshop-modal-title">{selectedWorkshop.title}</h2><p className="workshop-modal-maker">{selectedWorkshop.maker} · {selectedWorkshop.place}</p><p>{selectedWorkshop.description}</p><div className="modal-action-row"><strong>{selectedWorkshop.price} <small>per person</small></strong><button className="checkout-button" type="button" onClick={() => { setSelectedWorkshop(null); notify('Workshop interest noted. Booking is a demo flow.') }}>I’m interested <Icon name="arrow" size={17} /></button></div></div>
+            <div className="workshop-modal-body"><p className="eyebrow">A KALA CONNECT WORKSHOP</p><h2 id="workshop-modal-title">{selectedWorkshop.title}</h2><p className="workshop-modal-maker">with {selectedWorkshop.maker} · {selectedWorkshop.place}</p><p>{selectedWorkshop.description}</p><div className="modal-action-row"><strong>{formatPrice(selectedWorkshop.price)} <small>per person</small></strong><button className="checkout-button" type="button" onClick={() => saveWorkshopInterest(selectedWorkshop)}>Save my interest <Icon name="arrow" size={17} /></button></div></div>
           </section>
         </div>
       )}

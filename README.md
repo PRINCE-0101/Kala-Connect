@@ -1,24 +1,43 @@
 # Kala Connect
 
-Kala Connect is a responsive frontend concept for a curated handmade marketplace. It helps people discover craft pieces, learn about their makers, and explore small-group workshops.
+Kala Connect is a handmade marketplace frontend concept with a Node.js API and a local SQLite database.
 
-## What is included
+## Stack
 
-- A responsive landing page with craft categories, maker stories, product cards, and workshops
-- Search by product, maker, craft, or location
-- Category filters and a saved-items view
-- A local demo bag with item removal and subtotal
-- Workshop detail dialogs and a newsletter sign-up confirmation
+- React and Vite for the responsive frontend
+- Express for the REST API
+- SQLite, accessed through better-sqlite3, for the project data
 
 ## Run locally
 
+Install dependencies:
+
     npm install
+
+Start the frontend and backend together:
+
     npm run dev
 
-Create a production build with:
+Open the Vite address shown in the terminal, usually http://localhost:5173. The Express API runs on port 3001, and Vite forwards /api requests to it.
 
-    npm run build
+The SQLite file is created automatically at server/data/kala-connect.sqlite the first time the API starts. Sample makers, products, and workshops are seeded into an empty database.
 
-## Prototype notes
+## API routes
 
-The people, products, prices, workshop details, and counts are sample content for the frontend prototype. Saved items, bag contents, and newsletter confirmation are held only in browser state; there is no backend, payment processing, or order submission yet. Product and maker photos are loaded from Unsplash.
+- GET /api/health
+- GET /api/products (optional category and search query parameters)
+- GET /api/makers
+- GET /api/workshops
+- GET /api/cart?sessionId=...
+- POST /api/cart/items
+- DELETE /api/cart/items/:productId?sessionId=...
+- GET /api/saved?sessionId=...
+- PUT or DELETE /api/saved/:productId
+- POST /api/workshop-interests
+- POST /api/newsletter
+
+## Prototype limits
+
+The maker and product records are sample content. Cart items, saved items, and workshop interests are saved by a browser-generated session ID; there are no user accounts yet. Newsletter addresses are stored in the local database, but no emails are sent. Checkout and payment are not implemented.
+
+The database path can be changed with the KALA_DB_PATH environment variable. The API port can be changed with PORT.
