@@ -41,3 +41,8 @@ The SQLite file is created automatically at server/data/kala-connect.sqlite the 
 The maker and product records are sample content. Cart items, saved items, and workshop interests are saved by a browser-generated session ID; there are no user accounts yet. Newsletter addresses are stored in the local database, but no emails are sent. Checkout and payment are not implemented.
 
 The database path can be changed with the KALA_DB_PATH environment variable. The API port can be changed with PORT.
+
+## Student Details
+
+- **Name:** Prince Tripathi
+- **Registration No.:** 26BCE2659
