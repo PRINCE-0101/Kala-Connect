@@ -1,6 +1,6 @@
 # Kala Connect
 
-A responsive web marketplace concept for handmade products, independent makers, and workshops.
+A responsive marketplace web app concept for handmade products, independent makers, and workshops.
 
 ## Short project description
 
@@ -26,19 +26,30 @@ Kala Connect is a responsive handmade marketplace web app for discovering produc
 **Prerequisite:** Node.js 20.19 or newer.
 
 ```bash
-git clone https://github.com/PRINCE-0101/Kala-Connect.git
-cd Kala-Connect
 npm install
 npm run dev
 ```
 
 Open the Vite URL shown in the terminal (normally http://localhost:5173). The Express API runs on port 3001, and Vite forwards `/api` requests to it.
 
-To create a production frontend build, run:
+## Run with Docker
+
+**Prerequisite:** Docker with the Compose plugin.
 
 ```bash
-npm run build
+docker compose up --build
 ```
+
+Open http://localhost:3000. Stop the app with `Ctrl+C`; run `docker compose down` to remove the container. The Compose setup keeps the SQLite file in a named local volume.
+
+## Deploy to Render
+
+The root `render.yaml` defines a single Docker web service that builds the frontend and serves it with the Express API from one public URL.
+
+1. In the Render dashboard, choose **New → Blueprint**.
+2. Connect the `PRINCE-0101/Kala-Connect` repository and deploy the Blueprint.
+
+The service uses Render's `PORT` setting and checks `/api/health`. The Blueprint stores SQLite under `/tmp`, which is ephemeral on Render; sample catalog data is seeded again when the app starts, while cart, saved-item, workshop-interest, and newsletter data may be cleared after a restart or redeploy.
 
 ## API overview
 
@@ -48,7 +59,7 @@ The Express API provides routes for product search and categories, makers, works
 
 This is a functional project prototype with sample maker, product, and workshop records. Checkout and payment are not implemented. Newsletter sign-ups are stored in SQLite, but the app does not send emails. Cart contents, saved products, and workshop interests are associated with a browser session rather than a registered account.
 
-The SQLite file is created at `server/data/kala-connect.sqlite` on first run. Set `KALA_DB_PATH` to use another database path, or `PORT` to change the API port.
+For local development, the SQLite file is created at `server/data/kala-connect.sqlite`. Set `KALA_DB_PATH` to use another database path, or `PORT` to change the API port.
 
 ## Student details
 
