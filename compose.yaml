@@ -1,0 +1,14 @@
+services:
+  kala-connect:
+    build: .
+    ports:
+      - "3000:10000"
+    environment:
+      PORT: "10000"
+      KALA_DB_PATH: /app/server/data/kala-connect.sqlite
+    volumes:
+      - kala_connect_data:/app/server/data
+    restart: unless-stopped
+
+volumes:
+  kala_connect_data:
