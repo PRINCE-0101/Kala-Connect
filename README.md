@@ -1,48 +1,56 @@
 # Kala Connect
 
-Kala Connect is a handmade marketplace frontend concept with a Node.js API and a local SQLite database.
+A responsive web marketplace concept for handmade products, independent makers, and workshops.
 
-## Stack
+## Short project description
 
-- React and Vite for the responsive frontend
-- Express for the REST API
-- SQLite, accessed through better-sqlite3, for the project data
+Kala Connect is a responsive handmade marketplace web app for discovering products, makers, and workshops. Users can search and filter listings, save products, manage a session-based cart, and register interest in workshops. A React and Vite frontend connects to an Express API backed by SQLite.
+
+## Features
+
+- Browse sample handmade products, maker profiles, and workshops.
+- Search products and filter listings by category.
+- Add products to a session-based cart and save products for later.
+- Submit workshop interest and newsletter sign-up information.
+- Store app data in a local SQLite database; the database and sample records are initialized automatically.
+
+## Technical tools
+
+- **Frontend:** React 19, JavaScript, CSS, Vite
+- **Backend:** Node.js, Express 5
+- **Database:** SQLite with better-sqlite3
+- **Development tools:** npm, ESLint
 
 ## Run locally
 
-Install dependencies:
+**Prerequisite:** Node.js 20.19 or newer.
 
-    npm install
+```bash
+git clone https://github.com/PRINCE-0101/Kala-Connect.git
+cd Kala-Connect
+npm install
+npm run dev
+```
 
-Start the frontend and backend together:
+Open the Vite URL shown in the terminal (normally http://localhost:5173). The Express API runs on port 3001, and Vite forwards `/api` requests to it.
 
-    npm run dev
+To create a production frontend build, run:
 
-Open the Vite address shown in the terminal, usually http://localhost:5173. The Express API runs on port 3001, and Vite forwards /api requests to it.
+```bash
+npm run build
+```
 
-The SQLite file is created automatically at server/data/kala-connect.sqlite the first time the API starts. Sample makers, products, and workshops are seeded into an empty database.
+## API overview
 
-## API routes
+The Express API provides routes for product search and categories, makers, workshops, cart items, saved products, workshop interests, newsletter sign-ups, and a health check. Cart and saved-item routes use a browser-generated session ID; user accounts are not included.
 
-- GET /api/health
-- GET /api/products (optional category and search query parameters)
-- GET /api/makers
-- GET /api/workshops
-- GET /api/cart?sessionId=...
-- POST /api/cart/items
-- DELETE /api/cart/items/:productId?sessionId=...
-- GET /api/saved?sessionId=...
-- PUT or DELETE /api/saved/:productId
-- POST /api/workshop-interests
-- POST /api/newsletter
+## Current scope and limitations
 
-## Prototype limits
+This is a functional project prototype with sample maker, product, and workshop records. Checkout and payment are not implemented. Newsletter sign-ups are stored in SQLite, but the app does not send emails. Cart contents, saved products, and workshop interests are associated with a browser session rather than a registered account.
 
-The maker and product records are sample content. Cart items, saved items, and workshop interests are saved by a browser-generated session ID; there are no user accounts yet. Newsletter addresses are stored in the local database, but no emails are sent. Checkout and payment are not implemented.
+The SQLite file is created at `server/data/kala-connect.sqlite` on first run. Set `KALA_DB_PATH` to use another database path, or `PORT` to change the API port.
 
-The database path can be changed with the KALA_DB_PATH environment variable. The API port can be changed with PORT.
-
-## Student Details
+## Student details
 
 - **Name:** Prince Tripathi
 - **Registration No.:** 26BCE2659
