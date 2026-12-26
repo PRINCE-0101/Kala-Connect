@@ -1,7 +1,11 @@
 import express from 'express'
+import { existsSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { db } from './db.js'
 
 const app = express()
+const frontendDistPath = resolve(dirname(fileURLToPath(import.meta.url)), '../dist')
 const port = Number(process.env.PORT || 3001)
 const allowedCategories = new Set(['Pottery', 'Textiles', 'Art', 'Home'])
 const sessionIdPattern = /^[a-zA-Z0-9_-]{8,100}$/
@@ -143,12 +147,17 @@ app.use('/api', (_request, response) => {
   response.status(404).json({ error: 'API route not found.' })
 })
 
+const frontendIndexPath = resolve(frontendDistPath, 'index.html')
+if (existsSync(frontendIndexPath)) {
+  app.use(express.static(frontendDistPath))
+}
+
 app.use((error, _request, response, _next) => {
   console.error('Kala Connect API error:', error)
   response.status(500).json({ error: 'The server could not complete that request.' })
 })
 
-app.listen(port, '127.0.0.1', () => {
-  console.log('Kala Connect API listening at http://127.0.0.1:' + port)
+app.listen(port, process.env.HOST || '0.0.0.0', () => {
+  console.log('Kala Connect server listening on port ' + port)
   console.log('SQLite database: ' + (process.env.KALA_DB_PATH || 'server/data/kala-connect.sqlite'))
 })
