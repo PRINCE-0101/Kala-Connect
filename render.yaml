@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: kala-connect-prince
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: KALA_DB_PATH
+        value: /tmp/kala-connect.sqlite
