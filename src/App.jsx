@@ -58,6 +58,31 @@ function BrandMark() {
   return <span className="brand-mark" aria-hidden="true"><span /><span /><span /></span>
 }
 
+function getPageView() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (path === '/maker') return 'maker'
+  if (path === '/shop') return 'shop'
+  return 'home'
+}
+
+function RoleLanding() {
+  return (
+    <section className="role-landing section-wrap" aria-labelledby="role-landing-title">
+      <div className="role-landing-intro"><p className="eyebrow">WELCOME TO KALA CONNECT</p><h1 id="role-landing-title">Made by makers.<br /><em>Found by you.</em></h1><p>Choose where you’d like to begin.</p></div>
+      <div className="role-choice-grid">
+        <a className="role-choice-card role-choice-customer" href="/shop">
+          <div className="role-choice-image"><img src="https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1000&q=85" alt="Handmade pottery displayed on a shelf" /><span className="role-card-index">01 / CUSTOMER</span></div>
+          <div className="role-choice-copy"><div><h2>I’m here to shop</h2><p>Discover handmade pieces, save favourites and place a demo order.</p></div><span className="role-choice-arrow"><Icon name="arrow" size={20} /></span></div>
+        </a>
+        <a className="role-choice-card role-choice-maker" href="/maker">
+          <div className="role-choice-image"><img src="https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1000&q=85" alt="A craft maker working with clay in a studio" /><span className="role-card-index">02 / MAKER</span></div>
+          <div className="role-choice-copy"><div><h2>I make things</h2><p>Open your studio, add a product or update a listing.</p></div><span className="role-choice-arrow"><Icon name="arrow" size={20} /></span></div>
+        </a>
+      </div>
+    </section>
+  )
+}
+
 const emptyProduct = { name: '', category: 'Pottery', place: '', price: '', badge: '', image: '' }
 
 function MakerDashboard({ makers, products, onSave, notify }) {
@@ -145,7 +170,7 @@ function App() {
   const [toast, setToast] = useState('')
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
-  const [view, setView] = useState('shop')
+  const view = getPageView()
   const [orders, setOrders] = useState([])
   const [lastOrder, setLastOrder] = useState(null)
 
@@ -320,8 +345,7 @@ function App() {
         <a className="brand" href="#top" aria-label="Kala Connect home"><BrandMark /><span>Kala<span className="brand-light">Connect</span></span></a>
         <button className="mobile-menu-toggle icon-button" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><Icon name={menuOpen ? 'close' : 'menu'} /></button>
         <nav className={'main-nav ' + (menuOpen ? 'is-open' : '')} aria-label="Main navigation">
-          {view === 'shop' ? <><a href="#discover" onClick={() => setMenuOpen(false)}>Discover</a><a href="#makers" onClick={() => setMenuOpen(false)}>Our makers</a><a href="#workshops" onClick={() => setMenuOpen(false)}>Workshops</a><a href="#story" onClick={() => setMenuOpen(false)}>Our story</a></> : <><a href="#maker-dashboard-title" onClick={() => setMenuOpen(false)}>Workspace</a><a href="#maker-listings" onClick={() => setMenuOpen(false)}>My products</a></>}
-          <button className="nav-action-link" type="button" onClick={() => { setView(view === 'shop' ? 'maker' : 'shop'); setMenuOpen(false); setBagOpen(false); setShowSaved(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{view === 'shop' ? 'Maker studio' : 'Customer shop'}</button>
+          {view === 'shop' ? <><a href="/shop#discover">Discover</a><a href="/shop#makers">Our makers</a><a href="/shop#workshops">Workshops</a><a href="/shop#story">Our story</a><a className="nav-action-link" href="/maker">Maker studio</a></> : view === 'maker' ? <><a href="/maker#maker-dashboard-title">Workspace</a><a href="/maker#maker-listings">My products</a><a className="nav-action-link" href="/shop">Customer shop</a></> : <><a href="/shop">Customer shop</a><a className="nav-action-link" href="/maker">Maker studio</a></>}
         </nav>
         <div className="header-actions">
           {view === 'shop' && <><button className={'saved-link ' + (showSaved ? 'is-active' : '')} type="button" onClick={() => { setShowSaved((current) => !current); setActiveCategory('All'); setQuery(''); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }) }} aria-label={showSaved ? 'Show all items' : 'Show saved items, ' + savedIds.length + ' saved'}>
@@ -332,7 +356,7 @@ function App() {
       </header>
 
       <main>
-        {view === 'maker' ? <MakerDashboard makers={makers} products={products} onSave={saveMakerProduct} notify={notify} /> : <>
+        {view === 'home' ? <RoleLanding /> : view === 'maker' ? <MakerDashboard makers={makers} products={products} onSave={saveMakerProduct} notify={notify} /> : <>
         <section className="hero-section" id="discover">
           <div className="hero-copy">
             <p className="eyebrow"><span className="eyebrow-dot" /> A MARKETPLACE WITH MEANING</p>
@@ -471,8 +495,8 @@ function App() {
       <footer className="site-footer">
         <div className="footer-main section-wrap">
           <div className="footer-brand-block"><a className="brand brand-footer" href="#top"><BrandMark /><span>Kala<span className="brand-light">Connect</span></span></a><p>Good work, closer to home.</p></div>
-          <div className="footer-links"><span>EXPLORE</span><a href="#shop">Shop the finds</a><a href="#makers">Meet the makers</a><a href="#workshops">Join a workshop</a></div>
-          <div className="footer-links"><span>THE DETAILS</span><a href="#story">Our story</a><a href="#story">How it works</a><a href="mailto:hello@kalaconnect.example">Say hello</a></div>
+          <div className="footer-links"><span>EXPLORE</span><a href="/shop#shop">Shop the finds</a><a href="/shop#makers">Meet the makers</a><a href="/shop#workshops">Join a workshop</a></div>
+          <div className="footer-links"><span>THE DETAILS</span><a href="/shop#story">Our story</a><a href="/shop#story">How it works</a><a href="mailto:hello@kalaconnect.example">Say hello</a></div>
           <div className="footer-signoff"><span>MADE WITH CARE, IN INDIA</span><div className="footer-stamp">कला</div></div>
         </div>
         <div className="footer-bottom section-wrap"><span>© 2026 Kala Connect · A full-stack project prototype</span><a href="#top">Back to top ↑</a></div>

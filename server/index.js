@@ -220,6 +220,10 @@ app.use('/api', (_request, response) => {
 const frontendIndexPath = resolve(frontendDistPath, 'index.html')
 if (existsSync(frontendIndexPath)) {
   app.use(express.static(frontendDistPath))
+  app.use((request, response, next) => {
+    if (request.method !== 'GET' || request.path.startsWith('/api')) return next()
+    response.sendFile(frontendIndexPath)
+  })
 }
 
 app.use((error, _request, response, _next) => {

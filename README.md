@@ -8,6 +8,7 @@ Kala Connect is a responsive handmade marketplace web app for discovering produc
 
 ## Features
 
+- Choose a customer or maker role from the homepage; their pages are available at `/shop` and `/maker`.
 - Browse sample handmade products, maker profiles, and workshops.
 - Search products and filter listings by category.
 - Add products to a session-based cart, save products for later, and place a demo order.
