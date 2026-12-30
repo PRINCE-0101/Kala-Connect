@@ -1,4 +1,5 @@
 import express from 'express'
+import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -54,7 +55,7 @@ app.get('/api/products', (request, response) => {
   }
 
   const whereClause = conditions.length ? ' WHERE ' + conditions.join(' AND ') : ''
-  const statement = db.prepare('SELECT p.id, p.name, p.category, p.place, p.price, p.badge, p.image, m.name AS maker FROM products p JOIN makers m ON m.id = p.maker_id' + whereClause + ' ORDER BY p.featured DESC, p.name')
+  const statement = db.prepare('SELECT p.id, p.maker_id AS makerId, p.name, p.category, p.place, p.price, p.badge, p.image, m.name AS maker FROM products p JOIN makers m ON m.id = p.maker_id' + whereClause + ' ORDER BY p.featured DESC, p.name')
   const items = Object.keys(bindings).length ? statement.all(bindings) : statement.all()
   response.json({ items })
 })
@@ -67,6 +68,51 @@ app.get('/api/makers', (_request, response) => {
 app.get('/api/workshops', (_request, response) => {
   const items = db.prepare('SELECT w.id, w.title, w.place, w.workshop_date AS date, w.price, w.image, w.description, m.name AS maker FROM workshops w JOIN makers m ON m.id = w.maker_id ORDER BY w.workshop_date').all()
   response.json({ items })
+})
+
+function validateMakerProduct(body) {
+  const makerId = typeof body?.makerId === 'string' ? body.makerId : ''
+  const maker = db.prepare('SELECT id FROM makers WHERE id = ?').get(makerId)
+  const name = typeof body?.name === 'string' ? body.name.trim() : ''
+  const category = typeof body?.category === 'string' ? body.category : ''
+  const place = typeof body?.place === 'string' ? body.place.trim() : ''
+  const price = Number(body?.price)
+  const badge = typeof body?.badge === 'string' ? body.badge.trim() : ''
+  const image = typeof body?.image === 'string' ? body.image.trim() : ''
+  if (!maker) return { error: 'Choose a valid maker profile.' }
+  if (!name || name.length > 100) return { error: 'Product name must be 1–100 characters.' }
+  if (!allowedCategories.has(category)) return { error: 'Choose a valid product category.' }
+  if (!place || place.length > 100) return { error: 'Place must be 1–100 characters.' }
+  if (!Number.isSafeInteger(price) || price < 0 || price > 10000000) return { error: 'Enter a whole-number price in rupees.' }
+  if (badge.length > 80) return { error: 'Badge must be 80 characters or less.' }
+  if (!image || image.length > 1000 || !/^https:\/\//i.test(image)) return { error: 'Add an image URL starting with https://.' }
+  return { product: { makerId, name, category, place, price, badge, image } }
+}
+
+function getProduct(productId) {
+  return db.prepare('SELECT p.id, p.maker_id AS makerId, p.name, p.category, p.place, p.price, p.badge, p.image, m.name AS maker FROM products p JOIN makers m ON m.id = p.maker_id WHERE p.id = ?').get(productId)
+}
+
+// This maker selector is a prototype role switch, not account authentication.
+app.post('/api/maker/products', (request, response) => {
+  const result = validateMakerProduct(request.body)
+  if (result.error) return response.status(400).json({ error: result.error })
+  const product = result.product
+  const id = product.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || randomUUID()
+  if (db.prepare('SELECT id FROM products WHERE id = ?').get(id)) return response.status(409).json({ error: 'A product with this name already exists. Edit the existing listing or choose a different name.' })
+  db.prepare('INSERT INTO products (id, maker_id, name, category, place, price, badge, image) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, product.makerId, product.name, product.category, product.place, product.price, product.badge, product.image)
+  response.status(201).json({ product: getProduct(id) })
+})
+
+app.put('/api/maker/products/:productId', (request, response) => {
+  const result = validateMakerProduct(request.body)
+  if (result.error) return response.status(400).json({ error: result.error })
+  const existing = db.prepare('SELECT id, maker_id AS makerId FROM products WHERE id = ?').get(request.params.productId)
+  if (!existing) return response.status(404).json({ error: 'Product not found.' })
+  if (existing.makerId !== result.product.makerId) return response.status(403).json({ error: 'This product belongs to a different maker profile.' })
+  const product = result.product
+  db.prepare('UPDATE products SET name = ?, category = ?, place = ?, price = ?, badge = ?, image = ? WHERE id = ?').run(product.name, product.category, product.place, product.price, product.badge, product.image, existing.id)
+  response.json({ product: getProduct(existing.id) })
 })
 
 app.get('/api/cart', (request, response) => {
@@ -94,6 +140,30 @@ app.delete('/api/cart/items/:productId', (request, response) => {
   if (!sessionId) return
   db.prepare('DELETE FROM cart_items WHERE session_id = ? AND product_id = ?').run(sessionId, request.params.productId)
   response.json(getCart(sessionId))
+})
+
+app.get('/api/orders', (request, response) => {
+  const sessionId = getSessionId(request.query.sessionId, response)
+  if (!sessionId) return
+  const items = db.prepare("SELECT o.id, o.total, o.status, o.created_at AS createdAt, COUNT(oi.id) AS itemCount FROM orders o LEFT JOIN order_items oi ON oi.order_id = o.id WHERE o.session_id = ? GROUP BY o.id ORDER BY o.created_at DESC").all(sessionId)
+  response.json({ items })
+})
+
+app.post('/api/orders', (request, response) => {
+  const sessionId = getSessionId(request.body?.sessionId, response)
+  if (!sessionId) return
+  const items = db.prepare('SELECT p.id, p.name, m.name AS maker, p.price, c.quantity FROM cart_items c JOIN products p ON p.id = c.product_id JOIN makers m ON m.id = p.maker_id WHERE c.session_id = ? ORDER BY p.name').all(sessionId)
+  if (!items.length) return response.status(400).json({ error: 'Your bag is empty.' })
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  const orderId = randomUUID()
+  const createOrder = db.transaction(() => {
+    db.prepare('INSERT INTO orders (id, session_id, total) VALUES (?, ?, ?)').run(orderId, sessionId, total)
+    const insertItem = db.prepare('INSERT INTO order_items (order_id, product_id, name, maker, price, quantity) VALUES (?, ?, ?, ?, ?, ?)')
+    for (const item of items) insertItem.run(orderId, item.id, item.name, item.maker, item.price, item.quantity)
+    db.prepare('DELETE FROM cart_items WHERE session_id = ?').run(sessionId)
+  })
+  createOrder()
+  response.status(201).json({ order: { id: orderId, total, status: 'placed', itemCount: items.length } })
 })
 
 app.get('/api/saved', (request, response) => {

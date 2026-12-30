@@ -58,6 +58,75 @@ function BrandMark() {
   return <span className="brand-mark" aria-hidden="true"><span /><span /><span /></span>
 }
 
+const emptyProduct = { name: '', category: 'Pottery', place: '', price: '', badge: '', image: '' }
+
+function MakerDashboard({ makers, products, onSave, notify }) {
+  const [makerId, setMakerId] = useState('')
+  const [editingId, setEditingId] = useState(null)
+  const [draft, setDraft] = useState(emptyProduct)
+  const [saving, setSaving] = useState(false)
+  const maker = makers.find((item) => item.id === makerId) || makers[0]
+  const makerProducts = products.filter((product) => product.makerId === maker?.id)
+
+  function startNewProduct() {
+    setEditingId(null)
+    setDraft({ ...emptyProduct, place: maker?.place || '' })
+  }
+
+  function startEditing(product) {
+    setEditingId(product.id)
+    setDraft({ name: product.name, category: product.category, place: product.place, price: String(product.price), badge: product.badge || '', image: product.image })
+  }
+
+  async function submitProduct(event) {
+    event.preventDefault()
+    if (!maker) return
+    setSaving(true)
+    try {
+      await onSave({ ...draft, makerId: maker.id, price: Number(draft.price) }, editingId)
+      setEditingId(null)
+      setDraft({ ...emptyProduct, place: maker.place })
+      notify(editingId ? 'Product updated in the marketplace.' : 'New product added to the marketplace.')
+    } catch (error) {
+      notify(error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!makers.length) return <section className="maker-dashboard section-wrap"><p>Maker profiles are loading. Try again in a moment.</p></section>
+
+  return (
+    <section className="maker-dashboard section-wrap" aria-labelledby="maker-dashboard-title">
+      <div className="maker-dashboard-heading">
+        <div><p className="eyebrow">MAKER WORKSPACE</p><h1 id="maker-dashboard-title">Your studio.</h1><p>Manage your handmade listings. Changes appear in the customer marketplace.</p></div>
+        <label className="maker-profile-picker">Maker profile
+          <select value={maker?.id || ''} onChange={(event) => { setMakerId(event.target.value); setEditingId(null); setDraft(emptyProduct) }}>
+            {makers.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.place}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="maker-stats-row"><div><span>Active listings</span><strong>{makerProducts.length}</strong></div><div><span>Maker</span><strong>{maker?.name}</strong></div><button className="maker-primary-button" type="button" onClick={startNewProduct}>+ Add a product</button></div>
+      <div className="maker-workspace-grid">
+        <section className="maker-listings-panel" id="maker-listings"><div className="maker-panel-heading"><div><p className="eyebrow">YOUR CATALOGUE</p><h2>Products</h2></div><span>{makerProducts.length} listings</span></div>
+          {makerProducts.length ? <div className="maker-listings">{makerProducts.map((product) => <article className="maker-listing" key={product.id}><img src={product.image} alt="" /><div className="maker-listing-info"><strong>{product.name}</strong><span>{product.category} · {product.place}</span><b>{formatPrice(product.price)}</b></div><button className="outline-button maker-edit-button" type="button" onClick={() => startEditing(product)}>Edit</button></article>)}</div> : <div className="maker-no-listings"><h3>No products for this maker yet.</h3><p>Add a listing to show it in the customer marketplace.</p></div>}
+        </section>
+        <form className="maker-product-form" onSubmit={submitProduct}>
+          <div className="maker-panel-heading"><div><p className="eyebrow">{editingId ? 'UPDATE A LISTING' : 'NEW LISTING'}</p><h2>{editingId ? 'Edit product' : 'Add a product'}</h2></div>{editingId && <button className="maker-text-button" type="button" onClick={startNewProduct}>Cancel edit</button>}</div>
+          <label>Product name<input required maxLength="100" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="e.g. Hand-thrown blue vase" /></label>
+          <div className="maker-form-row"><label>Category<select value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })}><option>Pottery</option><option>Textiles</option><option>Art</option><option>Home</option></select></label><label>Price (₹)<input required type="number" min="0" max="10000000" step="1" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} placeholder="1200" /></label></div>
+          <label>Made in<input required maxLength="100" value={draft.place} onChange={(event) => setDraft({ ...draft, place: event.target.value })} placeholder="City, State" /></label>
+          <label>Short badge <span className="maker-optional">optional</span><input maxLength="80" value={draft.badge} onChange={(event) => setDraft({ ...draft, badge: event.target.value })} placeholder="Small batch" /></label>
+          <label>Product image URL<input required type="url" pattern="https://.*" value={draft.image} onChange={(event) => setDraft({ ...draft, image: event.target.value })} placeholder="https://…" /></label>
+          <button className="maker-primary-button maker-submit-button" type="submit" disabled={saving}>{saving ? 'Saving…' : editingId ? 'Save product changes' : 'Publish product'} <Icon name="arrow" size={16} /></button>
+          <p className="maker-form-note">This project uses demo maker profiles. Add an HTTPS image URL to display your work.</p>
+        </form>
+      </div>
+      <aside className="maker-demo-notice"><strong>Prototype note</strong><span>Maker profile switching is for the project demo. Real maker accounts and sign-in permissions are not connected yet.</span></aside>
+    </section>
+  )
+}
+
 function App() {
   const [sessionId] = useState(getSessionId)
   const [query, setQuery] = useState('')
@@ -76,6 +145,9 @@ function App() {
   const [toast, setToast] = useState('')
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
+  const [view, setView] = useState('shop')
+  const [orders, setOrders] = useState([])
+  const [lastOrder, setLastOrder] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -88,6 +160,7 @@ function App() {
           requestApi('/api/workshops'),
           requestApi('/api/cart?sessionId=' + encodedSession),
           requestApi('/api/saved?sessionId=' + encodedSession),
+          requestApi('/api/orders?sessionId=' + encodedSession),
         ])
         if (!active) return
         setProducts(results[0].items)
@@ -95,6 +168,7 @@ function App() {
         setWorkshops(results[2].items)
         setCartItems(results[3].items)
         setSavedIds(results[4].productIds)
+        setOrders(results[5].items)
       } catch (error) {
         if (active) setLoadError(error.message)
       } finally {
@@ -176,6 +250,34 @@ function App() {
     }
   }
 
+  async function saveMakerProduct(product, productId) {
+    const result = await requestApi(productId ? '/api/maker/products/' + encodeURIComponent(productId) : '/api/maker/products', {
+      method: productId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(product),
+    })
+    setProducts((current) => productId
+      ? current.map((item) => item.id === productId ? result.product : item)
+      : [...current, result.product])
+    return result.product
+  }
+
+  async function placeDemoOrder() {
+    try {
+      const result = await requestApi('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId }),
+      })
+      setLastOrder(result.order)
+      setOrders((current) => [result.order, ...current])
+      setCartItems([])
+      notify('Demo order placed. No payment was collected.')
+    } catch (error) {
+      notify(error.message)
+    }
+  }
+
   async function saveWorkshopInterest(workshop) {
     try {
       await requestApi('/api/workshop-interests', {
@@ -218,20 +320,19 @@ function App() {
         <a className="brand" href="#top" aria-label="Kala Connect home"><BrandMark /><span>Kala<span className="brand-light">Connect</span></span></a>
         <button className="mobile-menu-toggle icon-button" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><Icon name={menuOpen ? 'close' : 'menu'} /></button>
         <nav className={'main-nav ' + (menuOpen ? 'is-open' : '')} aria-label="Main navigation">
-          <a href="#discover" onClick={() => setMenuOpen(false)}>Discover</a>
-          <a href="#makers" onClick={() => setMenuOpen(false)}>Our makers</a>
-          <a href="#workshops" onClick={() => setMenuOpen(false)}>Workshops</a>
-          <a href="#story" onClick={() => setMenuOpen(false)}>Our story</a>
+          {view === 'shop' ? <><a href="#discover" onClick={() => setMenuOpen(false)}>Discover</a><a href="#makers" onClick={() => setMenuOpen(false)}>Our makers</a><a href="#workshops" onClick={() => setMenuOpen(false)}>Workshops</a><a href="#story" onClick={() => setMenuOpen(false)}>Our story</a></> : <><a href="#maker-dashboard-title" onClick={() => setMenuOpen(false)}>Workspace</a><a href="#maker-listings" onClick={() => setMenuOpen(false)}>My products</a></>}
+          <button className="nav-action-link" type="button" onClick={() => { setView(view === 'shop' ? 'maker' : 'shop'); setMenuOpen(false); setBagOpen(false); setShowSaved(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{view === 'shop' ? 'Maker studio' : 'Customer shop'}</button>
         </nav>
         <div className="header-actions">
-          <button className={'saved-link ' + (showSaved ? 'is-active' : '')} type="button" onClick={() => { setShowSaved((current) => !current); setActiveCategory('All'); setQuery(''); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }) }} aria-label={showSaved ? 'Show all items' : 'Show saved items, ' + savedIds.length + ' saved'}>
+          {view === 'shop' && <><button className={'saved-link ' + (showSaved ? 'is-active' : '')} type="button" onClick={() => { setShowSaved((current) => !current); setActiveCategory('All'); setQuery(''); document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' }) }} aria-label={showSaved ? 'Show all items' : 'Show saved items, ' + savedIds.length + ' saved'}>
             <Icon name="heart" size={18} /><span>Saved</span>{savedIds.length > 0 && <span className="saved-count">{savedIds.length}</span>}
           </button>
-          <button className="bag-button" type="button" onClick={() => setBagOpen(true)}><Icon name="bag" size={18} /><span>Bag</span><span className="bag-count">{bagCount}</span></button>
+          <button className="bag-button" type="button" onClick={() => setBagOpen(true)}><Icon name="bag" size={18} /><span>Bag</span><span className="bag-count">{bagCount}</span></button></>}
         </div>
       </header>
 
       <main>
+        {view === 'maker' ? <MakerDashboard makers={makers} products={products} onSave={saveMakerProduct} notify={notify} /> : <>
         <section className="hero-section" id="discover">
           <div className="hero-copy">
             <p className="eyebrow"><span className="eyebrow-dot" /> A MARKETPLACE WITH MEANING</p>
@@ -364,6 +465,7 @@ function App() {
             </div>
           </div>
         </section>
+        </>}
       </main>
 
       <footer className="site-footer">
@@ -381,10 +483,12 @@ function App() {
           <aside className="bag-drawer" role="dialog" aria-modal="true" aria-labelledby="bag-title">
             <div className="drawer-heading"><div><p className="eyebrow">YOUR LITTLE COLLECTION</p><h2 id="bag-title">Your bag <span>({bagCount})</span></h2></div><button className="icon-button" type="button" onClick={() => setBagOpen(false)} aria-label="Close bag"><Icon name="close" /></button></div>
             {cartItems.length ? (
-              <><div className="bag-lines">{cartItems.map((item) => <div className="bag-line" key={item.id}><img src={item.image} alt="" /><div className="bag-line-info"><strong>{item.name}</strong><span>by {item.maker} · Qty {item.quantity}</span><b>{formatPrice(item.price * item.quantity)}</b></div><button type="button" className="remove-item" onClick={() => removeFromBag(item)}>Remove</button></div>)}</div><div className="bag-summary"><span>Subtotal</span><strong>{formatPrice(bagTotal)}</strong></div><button className="checkout-button" type="button" onClick={() => notify('Checkout and payment are not connected yet.')}>Continue to checkout <Icon name="arrow" size={17} /></button><p className="bag-footnote">Your bag is saved in this browser’s local database session.</p></>
+              <><div className="bag-lines">{cartItems.map((item) => <div className="bag-line" key={item.id}><img src={item.image} alt="" /><div className="bag-line-info"><strong>{item.name}</strong><span>by {item.maker} · Qty {item.quantity}</span><b>{formatPrice(item.price * item.quantity)}</b></div><button type="button" className="remove-item" onClick={() => removeFromBag(item)}>Remove</button></div>)}</div><div className="bag-summary"><span>Subtotal</span><strong>{formatPrice(bagTotal)}</strong></div><button className="checkout-button" type="button" onClick={placeDemoOrder}>Place demo order <Icon name="arrow" size={17} /></button><p className="bag-footnote">Demo checkout records the order. No payment or shipping details are collected.</p></>
             ) : (
               <div className="bag-empty"><span><Icon name="bag" size={26} /></span><h3>Your bag is taking a quiet moment.</h3><p>Find something handmade that feels like you.</p><button className="outline-button" type="button" onClick={() => { setBagOpen(false); goToShop() }}>Explore the finds</button></div>
             )}
+            {lastOrder && <div className="order-confirmation" role="status"><strong>Order placed</strong><span>Reference: {lastOrder.id.slice(0, 8).toUpperCase()}</span><span>{formatPrice(lastOrder.total)} · demo order</span></div>}
+            {orders.length > 0 && <section className="order-history"><div className="maker-panel-heading"><div><p className="eyebrow">CUSTOMER ACCOUNT</p><h2>Recent orders</h2></div></div>{orders.slice(0, 5).map((order) => <div className="order-history-row" key={order.id}><span>#{order.id.slice(0, 8).toUpperCase()} · {order.itemCount} item{order.itemCount === 1 ? '' : 's'}</span><strong>{formatPrice(order.total)}</strong></div>)}</section>}
           </aside>
         </div>
       )}

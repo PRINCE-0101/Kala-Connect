@@ -10,7 +10,8 @@ Kala Connect is a responsive handmade marketplace web app for discovering produc
 
 - Browse sample handmade products, maker profiles, and workshops.
 - Search products and filter listings by category.
-- Add products to a session-based cart and save products for later.
+- Add products to a session-based cart, save products for later, and place a demo order.
+- Switch between the customer shop and a maker studio to add and edit product listings.
 - Submit workshop interest and newsletter sign-up information.
 - Store app data in a local SQLite database; the database and sample records are initialized automatically.
 
@@ -53,11 +54,11 @@ The service uses Render's `PORT` setting and checks `/api/health`. The Blueprint
 
 ## API overview
 
-The Express API provides routes for product search and categories, makers, workshops, cart items, saved products, workshop interests, newsletter sign-ups, and a health check. Cart and saved-item routes use a browser-generated session ID; user accounts are not included.
+The Express API provides routes for product search and categories, makers, workshops, cart items, saved products, demo orders, maker product listings, workshop interests, newsletter sign-ups, and a health check. Cart, saved-item, and demo-order routes use a browser-generated session ID. The maker studio uses demo profile switching; maker sign-in and server-enforced account permissions are not included.
 
 ## Current scope and limitations
 
-This is a functional project prototype with sample maker, product, and workshop records. Checkout and payment are not implemented. Newsletter sign-ups are stored in SQLite, but the app does not send emails. Cart contents, saved products, and workshop interests are associated with a browser session rather than a registered account.
+This is a functional project prototype with sample maker, product, and workshop records. Demo orders are saved in SQLite and clear the cart, but there is no payment collection, shipping workflow, or real customer account. The maker studio can create and edit listings, but its maker selector is not authentication; production use needs maker sign-in and server-side authorization. Newsletter sign-ups are stored in SQLite, but the app does not send emails. Cart contents, saved products, demo orders, and workshop interests are associated with a browser session rather than a registered account.
 
 For local development, the SQLite file is created at `server/data/kala-connect.sqlite`. Set `KALA_DB_PATH` to use another database path, or `PORT` to change the API port.
 

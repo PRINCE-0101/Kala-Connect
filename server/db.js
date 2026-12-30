@@ -18,6 +18,8 @@ db.exec([
   "CREATE TABLE IF NOT EXISTS workshops (id TEXT PRIMARY KEY, maker_id TEXT NOT NULL REFERENCES makers(id), title TEXT NOT NULL, place TEXT NOT NULL, workshop_date TEXT NOT NULL, price INTEGER NOT NULL CHECK (price >= 0), image TEXT NOT NULL, description TEXT NOT NULL);",
   "CREATE TABLE IF NOT EXISTS cart_items (session_id TEXT NOT NULL, product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE, quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (session_id, product_id));",
   "CREATE TABLE IF NOT EXISTS saved_items (session_id TEXT NOT NULL, product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (session_id, product_id));",
+  "CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, total INTEGER NOT NULL CHECK (total >= 0), status TEXT NOT NULL DEFAULT 'placed', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);",
+  "CREATE TABLE IF NOT EXISTS order_items (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE, product_id TEXT NOT NULL, name TEXT NOT NULL, maker TEXT NOT NULL, price INTEGER NOT NULL CHECK (price >= 0), quantity INTEGER NOT NULL CHECK (quantity > 0));",
   "CREATE TABLE IF NOT EXISTS newsletter_subscribers (email TEXT PRIMARY KEY COLLATE NOCASE, subscribed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);",
   "CREATE TABLE IF NOT EXISTS workshop_interests (session_id TEXT NOT NULL, workshop_id TEXT NOT NULL REFERENCES workshops(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (session_id, workshop_id));",
 ].join('\n'))
