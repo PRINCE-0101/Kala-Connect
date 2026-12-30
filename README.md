@@ -23,7 +23,7 @@ Kala Connect is a responsive handmade marketplace web app for discovering produc
 
 ## Run locally
 
-**Prerequisite:** Node.js 20.19 or newer.
+**Prerequisite:** Node.js 22.13+ (22.x) or Node.js 24+; Node.js 24 LTS is recommended.
 
 ```bash
 npm install
