@@ -11,3 +11,5 @@ services:
         value: production
       - key: KALA_DB_PATH
         value: /tmp/kala-connect.sqlite
+      - key: KALA_UPLOAD_DIR
+        value: /tmp/kala-connect-uploads

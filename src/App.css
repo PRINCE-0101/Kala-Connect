@@ -2674,3 +2674,26 @@
   .role-choice-copy h2 { font-size: 23px; }
   .role-choice-arrow { width: 35px; height: 35px; }
 }
+
+.maker-profile-controls { width: min(470px, 55%); display: flex; align-items: end; justify-content: flex-end; gap: 16px; }
+.maker-profile-controls .maker-profile-picker { width: 100%; }
+.maker-profile-controls .maker-text-button { flex: 0 0 auto; margin-bottom: 13px; white-space: nowrap; }
+.maker-create-form { margin: 0 0 24px; }
+.maker-create-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.maker-create-fields > label:last-child { grid-column: 1 / -1; }
+.maker-product-form textarea { width: 100%; min-height: 82px; padding: 11px 12px; resize: vertical; color: var(--ink); border: 1px solid #d8d9cf; border-radius: 2px; background: #fffefa; font: inherit; font-size: 12px; }
+.maker-product-form input[type="file"] { min-height: 43px; padding: 7px; border-style: dashed; }
+.maker-product-form input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px; color: var(--forest); border: 1px solid #cbd2c8; background: #f2f3ed; font: inherit; font-size: 10px; cursor: pointer; }
+.maker-product-form textarea:focus { outline: 2px solid #b46f55; outline-offset: 1px; }
+.selected-file-name { overflow: hidden; color: #55715b; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 820px) {
+  .maker-profile-controls { width: auto; min-width: 45%; flex-direction: column; align-items: stretch; gap: 5px; }
+  .maker-profile-controls .maker-text-button { align-self: flex-start; margin: 0; }
+}
+
+@media (max-width: 560px) {
+  .maker-profile-controls { width: 100%; }
+  .maker-create-fields { grid-template-columns: 1fr; }
+  .maker-create-fields > label:last-child { grid-column: auto; }
+}

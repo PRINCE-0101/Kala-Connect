@@ -1,15 +1,19 @@
 import express from 'express'
 import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { db } from './db.js'
 
 const app = express()
 const frontendDistPath = resolve(dirname(fileURLToPath(import.meta.url)), '../dist')
+const uploadDirectory = resolve(process.env.KALA_UPLOAD_DIR || resolve(dirname(fileURLToPath(import.meta.url)), 'uploads'))
 const port = Number(process.env.PORT || 3001)
 const allowedCategories = new Set(['Pottery', 'Textiles', 'Art', 'Home'])
 const sessionIdPattern = /^[a-zA-Z0-9_-]{8,100}$/
+const uploadExtensions = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']])
+
+mkdirSync(uploadDirectory, { recursive: true })
 
 app.disable('x-powered-by')
 app.use(express.json({ limit: '20kb' }))
@@ -65,6 +69,41 @@ app.get('/api/makers', (_request, response) => {
   response.json({ items })
 })
 
+function isAllowedImage(image) {
+  return typeof image === 'string' && image.length <= 1000 && (/^https:\/\/\S+$/i.test(image) || /^\/uploads\/[0-9a-f-]+\.(?:jpg|png|webp)$/i.test(image))
+}
+
+app.post('/api/makers', (request, response) => {
+  const name = typeof request.body?.name === 'string' ? request.body.name.trim() : ''
+  const craft = typeof request.body?.craft === 'string' ? request.body.craft.trim() : ''
+  const place = typeof request.body?.place === 'string' ? request.body.place.trim() : ''
+  const story = typeof request.body?.story === 'string' ? request.body.story.trim() : ''
+  const image = typeof request.body?.image === 'string' ? request.body.image.trim() : ''
+  if (!name || name.length > 100) return response.status(400).json({ error: 'Maker name must be 1–100 characters.' })
+  if (!craft || craft.length > 100) return response.status(400).json({ error: 'Craft must be 1–100 characters.' })
+  if (!place || place.length > 100) return response.status(400).json({ error: 'Place must be 1–100 characters.' })
+  if (!story || story.length > 500) return response.status(400).json({ error: 'Maker story must be 1–500 characters.' })
+  if (!isAllowedImage(image)) return response.status(400).json({ error: 'Choose an uploaded image or add an HTTPS image URL.' })
+  const id = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || randomUUID()
+  if (db.prepare('SELECT id FROM makers WHERE id = ?').get(id)) return response.status(409).json({ error: 'A maker profile with this name already exists.' })
+  db.prepare('INSERT INTO makers (id, name, craft, place, story, image) VALUES (?, ?, ?, ?, ?, ?)').run(id, name, craft, place, story, image)
+  response.status(201).json({ maker: db.prepare('SELECT id, name, craft, place, story, image FROM makers WHERE id = ?').get(id) })
+})
+
+app.post('/api/maker/uploads', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '4mb' }), (request, response) => {
+  const contentType = (request.get('content-type') || '').split(';')[0].toLowerCase()
+  const extension = uploadExtensions.get(contentType)
+  const image = request.body
+  if (!extension || !Buffer.isBuffer(image) || !image.length) return response.status(415).json({ error: 'Upload a JPEG, PNG, or WebP image.' })
+  const isJpeg = extension === 'jpg' && image.length >= 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff
+  const isPng = extension === 'png' && image.length >= 8 && image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  const isWebp = extension === 'webp' && image.length >= 12 && image.toString('ascii', 0, 4) === 'RIFF' && image.toString('ascii', 8, 12) === 'WEBP'
+  if (!isJpeg && !isPng && !isWebp) return response.status(400).json({ error: 'The selected file does not match its image type.' })
+  const filename = randomUUID() + '.' + extension
+  writeFileSync(resolve(uploadDirectory, filename), image, { flag: 'wx' })
+  response.status(201).json({ image: '/uploads/' + filename })
+})
+
 app.get('/api/workshops', (_request, response) => {
   const items = db.prepare('SELECT w.id, w.title, w.place, w.workshop_date AS date, w.price, w.image, w.description, m.name AS maker FROM workshops w JOIN makers m ON m.id = w.maker_id ORDER BY w.workshop_date').all()
   response.json({ items })
@@ -85,7 +124,7 @@ function validateMakerProduct(body) {
   if (!place || place.length > 100) return { error: 'Place must be 1–100 characters.' }
   if (!Number.isSafeInteger(price) || price < 0 || price > 10000000) return { error: 'Enter a whole-number price in rupees.' }
   if (badge.length > 80) return { error: 'Badge must be 80 characters or less.' }
-  if (!image || image.length > 1000 || !/^https:\/\//i.test(image)) return { error: 'Add an image URL starting with https://.' }
+  if (!isAllowedImage(image)) return { error: 'Choose an uploaded image or add an HTTPS image URL.' }
   return { product: { makerId, name, category, place, price, badge, image } }
 }
 
@@ -217,6 +256,8 @@ app.use('/api', (_request, response) => {
   response.status(404).json({ error: 'API route not found.' })
 })
 
+app.use('/uploads', express.static(uploadDirectory, { maxAge: '1d' }))
+
 const frontendIndexPath = resolve(frontendDistPath, 'index.html')
 if (existsSync(frontendIndexPath)) {
   app.use(express.static(frontendDistPath))
@@ -228,7 +269,8 @@ if (existsSync(frontendIndexPath)) {
 
 app.use((error, _request, response, _next) => {
   console.error('Kala Connect API error:', error)
-  response.status(500).json({ error: 'The server could not complete that request.' })
+  const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 500 ? error.status : 500
+  response.status(status).json({ error: status === 413 ? 'Images must be 4 MB or smaller.' : 'The server could not complete that request.' })
 })
 
 app.listen(port, process.env.HOST || '0.0.0.0', () => {

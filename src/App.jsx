@@ -85,21 +85,27 @@ function RoleLanding() {
 
 const emptyProduct = { name: '', category: 'Pottery', place: '', price: '', badge: '', image: '' }
 
-function MakerDashboard({ makers, products, onSave, notify }) {
+function MakerDashboard({ makers, products, onSave, onCreateMaker, onUploadImage, notify }) {
   const [makerId, setMakerId] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [draft, setDraft] = useState(emptyProduct)
+  const [productImageFile, setProductImageFile] = useState(null)
+  const [showMakerForm, setShowMakerForm] = useState(false)
+  const [makerDraft, setMakerDraft] = useState({ name: '', craft: '', place: '', story: '', image: '' })
+  const [makerImageFile, setMakerImageFile] = useState(null)
   const [saving, setSaving] = useState(false)
   const maker = makers.find((item) => item.id === makerId) || makers[0]
   const makerProducts = products.filter((product) => product.makerId === maker?.id)
 
   function startNewProduct() {
     setEditingId(null)
+    setProductImageFile(null)
     setDraft({ ...emptyProduct, place: maker?.place || '' })
   }
 
   function startEditing(product) {
     setEditingId(product.id)
+    setProductImageFile(null)
     setDraft({ name: product.name, category: product.category, place: product.place, price: String(product.price), badge: product.badge || '', image: product.image })
   }
 
@@ -108,10 +114,32 @@ function MakerDashboard({ makers, products, onSave, notify }) {
     if (!maker) return
     setSaving(true)
     try {
-      await onSave({ ...draft, makerId: maker.id, price: Number(draft.price) }, editingId)
+      const image = productImageFile ? await onUploadImage(productImageFile) : draft.image
+      await onSave({ ...draft, image, makerId: maker.id, price: Number(draft.price) }, editingId)
       setEditingId(null)
+      setProductImageFile(null)
       setDraft({ ...emptyProduct, place: maker.place })
       notify(editingId ? 'Product updated in the marketplace.' : 'New product added to the marketplace.')
+    } catch (error) {
+      notify(error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function submitMaker(event) {
+    event.preventDefault()
+    setSaving(true)
+    try {
+      const image = makerImageFile ? await onUploadImage(makerImageFile) : makerDraft.image
+      const created = await onCreateMaker({ ...makerDraft, image })
+      setMakerId(created.id)
+      setMakerDraft({ name: '', craft: '', place: '', story: '', image: '' })
+      setMakerImageFile(null)
+      setShowMakerForm(false)
+      setEditingId(null)
+      setDraft({ ...emptyProduct, place: created.place })
+      notify('Maker profile created. Add a product to publish your first listing.')
     } catch (error) {
       notify(error.message)
     } finally {
@@ -125,12 +153,23 @@ function MakerDashboard({ makers, products, onSave, notify }) {
     <section className="maker-dashboard section-wrap" aria-labelledby="maker-dashboard-title">
       <div className="maker-dashboard-heading">
         <div><p className="eyebrow">MAKER WORKSPACE</p><h1 id="maker-dashboard-title">Your studio.</h1><p>Manage your handmade listings. Changes appear in the customer marketplace.</p></div>
-        <label className="maker-profile-picker">Maker profile
-          <select value={maker?.id || ''} onChange={(event) => { setMakerId(event.target.value); setEditingId(null); setDraft(emptyProduct) }}>
-            {makers.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.place}</option>)}
-          </select>
-        </label>
+        <div className="maker-profile-controls"><label className="maker-profile-picker">Maker profile
+            <select value={maker?.id || ''} onChange={(event) => { setMakerId(event.target.value); setEditingId(null); setProductImageFile(null); setDraft(emptyProduct) }}>
+              {makers.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.place}</option>)}
+            </select>
+          </label><button className="maker-text-button" type="button" onClick={() => setShowMakerForm((open) => !open)}>{showMakerForm ? 'Cancel' : '+ Create maker profile'}</button></div>
       </div>
+      {showMakerForm && <form className="maker-product-form maker-create-form" onSubmit={submitMaker}>
+        <div className="maker-panel-heading"><div><p className="eyebrow">NEW MAKER</p><h2>Create a maker profile</h2></div></div>
+        <div className="maker-create-fields">
+          <label>Maker or studio name<input required maxLength="100" value={makerDraft.name} onChange={(event) => setMakerDraft({ ...makerDraft, name: event.target.value })} placeholder="Your name or studio" /></label>
+          <label>Craft<input required maxLength="100" value={makerDraft.craft} onChange={(event) => setMakerDraft({ ...makerDraft, craft: event.target.value })} placeholder="e.g. Hand weaving" /></label>
+          <label>Location<input required maxLength="100" value={makerDraft.place} onChange={(event) => setMakerDraft({ ...makerDraft, place: event.target.value })} placeholder="City, State" /></label>
+          <label>Maker story<textarea required maxLength="500" rows="3" value={makerDraft.story} onChange={(event) => setMakerDraft({ ...makerDraft, story: event.target.value })} placeholder="A few lines about your craft" /></label>
+          <label>Profile photo <span className="maker-optional">Choose a local file or use an HTTPS image URL</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setMakerImageFile(event.target.files?.[0] || null)} />{makerImageFile && <span className="selected-file-name">Selected: {makerImageFile.name}</span>}<input type="text" value={makerDraft.image} onChange={(event) => setMakerDraft({ ...makerDraft, image: event.target.value })} placeholder="https://…" required={!makerImageFile} /></label>
+        </div>
+        <button className="maker-primary-button" type="submit" disabled={saving}>{saving ? 'Creating…' : 'Create maker profile'} <Icon name="arrow" size={16} /></button>
+      </form>}
       <div className="maker-stats-row"><div><span>Active listings</span><strong>{makerProducts.length}</strong></div><div><span>Maker</span><strong>{maker?.name}</strong></div><button className="maker-primary-button" type="button" onClick={startNewProduct}>+ Add a product</button></div>
       <div className="maker-workspace-grid">
         <section className="maker-listings-panel" id="maker-listings"><div className="maker-panel-heading"><div><p className="eyebrow">YOUR CATALOGUE</p><h2>Products</h2></div><span>{makerProducts.length} listings</span></div>
@@ -142,9 +181,9 @@ function MakerDashboard({ makers, products, onSave, notify }) {
           <div className="maker-form-row"><label>Category<select value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })}><option>Pottery</option><option>Textiles</option><option>Art</option><option>Home</option></select></label><label>Price (₹)<input required type="number" min="0" max="10000000" step="1" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} placeholder="1200" /></label></div>
           <label>Made in<input required maxLength="100" value={draft.place} onChange={(event) => setDraft({ ...draft, place: event.target.value })} placeholder="City, State" /></label>
           <label>Short badge <span className="maker-optional">optional</span><input maxLength="80" value={draft.badge} onChange={(event) => setDraft({ ...draft, badge: event.target.value })} placeholder="Small batch" /></label>
-          <label>Product image URL<input required type="url" pattern="https://.*" value={draft.image} onChange={(event) => setDraft({ ...draft, image: event.target.value })} placeholder="https://…" /></label>
+          <label>Product photo <span className="maker-optional">Choose a local file or use an HTTPS image URL</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setProductImageFile(event.target.files?.[0] || null)} />{productImageFile && <span className="selected-file-name">Selected: {productImageFile.name}</span>}<input type="text" value={draft.image} onChange={(event) => setDraft({ ...draft, image: event.target.value })} placeholder="https://…" required={!productImageFile} /></label>
           <button className="maker-primary-button maker-submit-button" type="submit" disabled={saving}>{saving ? 'Saving…' : editingId ? 'Save product changes' : 'Publish product'} <Icon name="arrow" size={16} /></button>
-          <p className="maker-form-note">This project uses demo maker profiles. Add an HTTPS image URL to display your work.</p>
+          <p className="maker-form-note">Upload a JPEG, PNG or WebP up to 4 MB, or add an HTTPS image URL.</p>
         </form>
       </div>
       <aside className="maker-demo-notice"><strong>Prototype note</strong><span>Maker profile switching is for the project demo. Real maker accounts and sign-in permissions are not connected yet.</span></aside>
@@ -287,6 +326,29 @@ function App() {
     return result.product
   }
 
+  async function uploadMakerImage(file) {
+    if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      throw new Error('Choose a JPEG, PNG, or WebP image.')
+    }
+    if (file.size > 4 * 1024 * 1024) throw new Error('Choose an image smaller than 4 MB.')
+    const result = await requestApi('/api/maker/uploads', {
+      method: 'POST',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    })
+    return result.image
+  }
+
+  async function createMakerProfile(profile) {
+    const result = await requestApi('/api/makers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(profile),
+    })
+    setMakers((current) => [...current, result.maker].sort((a, b) => a.name.localeCompare(b.name)))
+    return result.maker
+  }
+
   async function placeDemoOrder() {
     try {
       const result = await requestApi('/api/orders', {
@@ -356,7 +418,7 @@ function App() {
       </header>
 
       <main>
-        {view === 'home' ? <RoleLanding /> : view === 'maker' ? <MakerDashboard makers={makers} products={products} onSave={saveMakerProduct} notify={notify} /> : <>
+        {view === 'home' ? <RoleLanding /> : view === 'maker' ? <MakerDashboard makers={makers} products={products} onSave={saveMakerProduct} onCreateMaker={createMakerProfile} onUploadImage={uploadMakerImage} notify={notify} /> : <>
         <section className="hero-section" id="discover">
           <div className="hero-copy">
             <p className="eyebrow"><span className="eyebrow-dot" /> A MARKETPLACE WITH MEANING</p>

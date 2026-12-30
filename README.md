@@ -9,6 +9,7 @@ Kala Connect is a responsive handmade marketplace web app for discovering produc
 ## Features
 
 - Choose a customer or maker role from the homepage; their pages are available at `/shop` and `/maker`.
+- Create a maker profile and upload local JPEG, PNG, or WebP photos up to 4 MB for profiles and product listings.
 - Browse sample handmade products, maker profiles, and workshops.
 - Search products and filter listings by category.
 - Add products to a session-based cart, save products for later, and place a demo order.
@@ -51,15 +52,15 @@ The root `render.yaml` defines a single Docker web service that builds the front
 1. In the Render dashboard, choose **New → Blueprint**.
 2. Connect the `PRINCE-0101/Kala-Connect` repository and deploy the Blueprint.
 
-The service uses Render's `PORT` setting and checks `/api/health`. The Blueprint stores SQLite under `/tmp`, which is ephemeral on Render; sample catalog data is seeded again when the app starts, while cart, saved-item, workshop-interest, and newsletter data may be cleared after a restart or redeploy.
+The service uses Render's `PORT` setting and checks `/api/health`. SQLite and uploaded images are stored under `/tmp`, which is ephemeral on Render; sample catalog data is seeded again when the app starts, while cart, saved-item, workshop-interest, newsletter, maker, product, and uploaded-image data may be cleared after a restart or redeploy.
 
 ## API overview
 
-The Express API provides routes for product search and categories, makers, workshops, cart items, saved products, demo orders, maker product listings, workshop interests, newsletter sign-ups, and a health check. Cart, saved-item, and demo-order routes use a browser-generated session ID. The maker studio uses demo profile switching; maker sign-in and server-enforced account permissions are not included.
+The Express API provides routes for product search and categories, maker profiles, image uploads, workshops, cart items, saved products, demo orders, maker product listings, workshop interests, newsletter sign-ups, and a health check. New maker profiles and listings are shared with everyone browsing the customer shop. Cart, saved-item, and demo-order routes use a browser-generated session ID. The maker studio uses demo profile switching; maker sign-in and server-enforced account permissions are not included.
 
 ## Current scope and limitations
 
-This is a functional project prototype with sample maker, product, and workshop records. Demo orders are saved in SQLite and clear the cart, but there is no payment collection, shipping workflow, or real customer account. The maker studio can create and edit listings, but its maker selector is not authentication; production use needs maker sign-in and server-side authorization. Newsletter sign-ups are stored in SQLite, but the app does not send emails. Cart contents, saved products, demo orders, and workshop interests are associated with a browser session rather than a registered account.
+This is a functional project prototype with sample maker, product, and workshop records. Demo orders are saved in SQLite and clear the cart, but there is no payment collection, shipping workflow, or real customer account. The maker studio can create profiles, upload photos, and manage listings, but its maker selector is not authentication; production use needs maker sign-in and server-side authorization. Newsletter sign-ups are stored in SQLite, but the app does not send emails. Cart contents, saved products, demo orders, and workshop interests are associated with a browser session rather than a registered account.
 
 For local development, the SQLite file is created at `server/data/kala-connect.sqlite`. Set `KALA_DB_PATH` to use another database path, or `PORT` to change the API port.
 
